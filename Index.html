@@ -1,0 +1,2189 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <!-- Viewport configured for iPhone full-screen & safe-area support without unwanted zoom -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+
+    <!-- Apple iOS Web App (PWA) Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FitTrack">
+    <meta name="theme-color" content="#0A0A0C">
+
+    <title>FitTrack — Daily Calories, Gym & Steps</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tailwind Configuration for iOS System Colors & Typography -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        ios: {
+                            blue: '#0A84FF',
+                            orange: '#FF9F0A',
+                            indigo: '#5E5CE6',
+                            green: '#30D158',
+                            teal: '#64D2FF',
+                            red: '#FF453A',
+                            bgDark: '#0A0A0C',
+                            cardDark: 'rgba(28, 28, 30, 0.72)',
+                            elevatedDark: 'rgba(44, 44, 46, 0.78)',
+                            separatorDark: 'rgba(255, 255, 255, 0.12)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom iOS Safe-Area, Full-Bleed Background & Dark Glassmorphism Styles -->
+    <style>
+        :root {
+            --sat: env(safe-area-inset-top, 20px);
+            --sab: env(safe-area-inset-bottom, 20px);
+            --bg-dim: 0.62;
+        }
+
+        html, body {
+            background-color: #0A0A0C;
+            color: #FFFFFF;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            user-select: none;
+            overscroll-behavior-y: none;
+        }
+
+        input, select {
+            user-select: auto;
+            -webkit-appearance: none;
+        }
+
+        /* Full-Bleed Fixed Gym Background Layer */
+        #app-bg-layer {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background-color: #0E1117;
+            background-image:
+                url('OIP.webp'),
+                radial-gradient(circle at 20% 15%, #232A38 0%, #11151E 50%, #07080B 100%);
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+            transform: scale(1.02);
+            transition: background-image 0.3s ease;
+        }
+
+        /* Adjustable Dark Scrim Overlay for Crisp Contrast */
+        #app-bg-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background: linear-gradient(
+                180deg,
+                rgba(6, 8, 12, calc(var(--bg-dim) + 0.10)) 0%,
+                rgba(8, 10, 14, var(--bg-dim)) 45%,
+                rgba(6, 8, 12, calc(var(--bg-dim) + 0.18)) 100%
+            );
+            pointer-events: none;
+        }
+
+        /* Safe area paddings */
+        .pt-safe {
+            padding-top: max(0.75rem, env(safe-area-inset-top));
+        }
+        .pb-safe-tab {
+            padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+        }
+        .pb-tab-bar {
+            padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        }
+
+        /* iOS Dark Glassmorphism */
+        .glass-card {
+            background: rgba(24, 26, 32, 0.72);
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+
+        .glass-bar {
+            background: rgba(16, 18, 24, 0.78);
+            backdrop-filter: blur(26px) saturate(180%);
+            -webkit-backdrop-filter: blur(26px) saturate(180%);
+        }
+
+        .glass-input {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            color: #FFFFFF;
+        }
+        .glass-input:focus {
+            background: rgba(255, 255, 255, 0.12);
+            outline: none;
+        }
+
+        .ios-blur {
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+        }
+
+        /* Smooth Progress Ring Transition */
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.5s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* Subtle List Entry Animation */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        .animate-item {
+            animation: slideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Active press scale */
+        .ios-btn:active {
+            transform: scale(0.96);
+            transition: transform 0.1s ease;
+        }
+
+        /* Hide scrollbars for horizontal preset strips */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col text-white">
+
+    <!-- Full-Bleed Fixed Gym Background + Adjustable Scrim -->
+    <div id="app-bg-layer" aria-hidden="true"></div>
+    <div id="app-bg-scrim" aria-hidden="true"></div>
+
+    <!-- ==================== STICKY TOP HEADER ==================== -->
+    <header class="sticky top-0 z-30 glass-bar border-b border-white/10 pt-safe">
+        <div class="max-w-md mx-auto px-4 pb-3 flex items-center justify-between gap-2">
+            <!-- Left: App Title -->
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-ios-blue to-ios-indigo flex items-center justify-center shadow-md flex-shrink-0">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <span class="text-lg font-bold tracking-tight truncate">FitTrack</span>
+            </div>
+
+            <!-- Center: Clickable Date / Today Pill (Opens Monthly Calendar) -->
+            <div class="flex items-center bg-white/10 rounded-full p-0.5 border border-white/10">
+                <button id="btn-prev-day" aria-label="Previous Day" class="ios-btn w-7 h-7 rounded-full flex items-center justify-center text-ios-blue hover:bg-white/10">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                </button>
+                <button id="btn-open-calendar" aria-label="Open Monthly Calendar" class="ios-btn px-2.5 py-1 rounded-full text-xs font-semibold tracking-tight flex items-center gap-1.5 text-white">
+                    <span id="current-date-label">Today</span>
+                    <span id="today-dot" class="w-1.5 h-1.5 rounded-full bg-ios-blue"></span>
+                    <svg class="w-3 h-3 text-white/60" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </button>
+                <button id="btn-next-day" aria-label="Next Day" class="ios-btn w-7 h-7 rounded-full flex items-center justify-center text-ios-blue hover:bg-white/10">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Right: Settings & Info (?) Button -->
+            <button id="btn-install-info" aria-label="Settings and Info" class="ios-btn w-8 h-8 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-sm font-bold text-white/90 hover:bg-white/20 flex-shrink-0">
+                ?
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+    <main class="flex-1 max-w-md w-full mx-auto px-4 pt-4 pb-safe-tab">
+
+        <!-- ============================================================ -->
+        <!-- TAB 1: DAILY CALORIE INTAKE                                  -->
+        <!-- ============================================================ -->
+        <section id="view-calories" class="space-y-4">
+
+            <!-- Calorie Progress Card -->
+            <div class="glass-card rounded-3xl p-5">
+                <div class="flex items-center justify-between gap-4">
+                    <!-- Circular Ring Progress -->
+                    <div class="relative w-28 h-28 flex-shrink-0 flex items-center justify-center">
+                        <svg class="w-28 h-28" viewBox="0 0 100 100">
+                            <circle class="text-white/10" stroke-width="9" stroke="currentColor" fill="transparent" r="42" cx="50" cy="50" />
+                            <circle id="cal-ring-progress" class="progress-ring-circle text-ios-blue" stroke-width="9" stroke-dasharray="263.89" stroke-dashoffset="263.89" stroke-linecap="round" stroke="currentColor" fill="transparent" r="42" cx="50" cy="50" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-1">
+                            <span id="cal-remaining-val" class="text-xl font-bold tracking-tight leading-none">2,000</span>
+                            <span id="cal-remaining-label" class="text-[11px] font-medium text-white/60 mt-1">kcal left</span>
+                            <span id="cal-ring-target-sub" class="text-[9px] font-semibold text-ios-blue mt-0.5">of 2,000</span>
+                        </div>
+                    </div>
+
+                    <!-- Primary Stats -->
+                    <div class="flex-1 space-y-2.5">
+                        <div class="flex justify-between items-baseline border-b border-white/10 pb-2">
+                            <span class="text-xs font-medium uppercase tracking-wider text-white/55">Consumed</span>
+                            <span class="text-lg font-bold"><span id="cal-consumed-val">0</span> <span class="text-xs font-normal text-white/50">kcal</span></span>
+                        </div>
+                        <div class="flex justify-between items-center border-b border-white/10 pb-2">
+                            <span class="text-xs font-medium uppercase tracking-wider text-white/55">Target</span>
+                            <button id="btn-edit-target" class="ios-btn min-h-[34px] flex items-center gap-1.5 bg-ios-blue/20 text-ios-blue px-2.5 py-1 rounded-xl text-xs font-bold border border-ios-blue/30">
+                                <span id="cal-target-display">2,000</span>
+                                <span>kcal</span>
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-medium uppercase tracking-wider text-white/55">Net</span>
+                            <span class="text-sm font-bold text-ios-teal"><span id="cal-net-val">0</span> <span class="text-[11px] font-normal text-white/50">kcal</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Stats Strip (Target / Remaining / Total Burned / Net) -->
+                <div class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-white/10">
+                    <div class="bg-white/[0.06] rounded-2xl p-2.5 text-center">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-white/50 block">Remaining</span>
+                        <span id="cal-strip-remaining" class="text-sm font-bold text-white mt-0.5 block">2,000</span>
+                    </div>
+                    <button type="button" id="btn-jump-gym-burn" class="ios-btn bg-ios-orange/15 border border-ios-orange/25 rounded-2xl p-2.5 text-center">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-ios-orange block">Total Burned ↗</span>
+                        <span class="text-sm font-bold text-ios-orange mt-0.5 block">🔥 <span id="cal-total-burned-badge">0</span></span>
+                    </button>
+                    <div class="bg-white/[0.06] rounded-2xl p-2.5 text-center">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-white/50 block">Net Kcal</span>
+                        <span id="cal-strip-net" class="text-sm font-bold text-ios-teal mt-0.5 block">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Food Form Card -->
+            <div class="glass-card rounded-3xl p-4">
+                <div class="flex items-center justify-between mb-2.5 px-1">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-white/60">Add Food & Calories</h2>
+                    <span class="text-[11px] text-white/40">Quick meal presets</span>
+                </div>
+
+                <!-- Quick Meal Preset Chips -->
+                <div class="flex items-center gap-2 overflow-x-auto pb-2.5 mb-2.5 no-scrollbar">
+                    <button type="button" data-food="2 Eggs" data-kcal="140" class="preset-food-btn ios-btn min-h-[34px] flex-shrink-0 px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-xs font-semibold text-white/90">
+                        🥚 2 Eggs · 140
+                    </button>
+                    <button type="button" data-food="Chicken Bowl" data-kcal="420" class="preset-food-btn ios-btn min-h-[34px] flex-shrink-0 px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-xs font-semibold text-white/90">
+                        🍗 Chicken Bowl · 420
+                    </button>
+                    <button type="button" data-food="Protein Shake" data-kcal="160" class="preset-food-btn ios-btn min-h-[34px] flex-shrink-0 px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-xs font-semibold text-white/90">
+                        🥤 Protein Shake · 160
+                    </button>
+                    <button type="button" data-food="Oats" data-kcal="220" class="preset-food-btn ios-btn min-h-[34px] flex-shrink-0 px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-xs font-semibold text-white/90">
+                        🥣 Oats · 220
+                    </button>
+                </div>
+
+                <form id="form-add-food" class="space-y-3" novalidate>
+                    <div>
+                        <label for="input-food-name" class="sr-only">Food Name</label>
+                        <input
+                            type="text"
+                            id="input-food-name"
+                            placeholder="Food name (e.g., Chicken Biryani, Dosa)"
+                            autocomplete="off"
+                            class="glass-input w-full min-h-[46px] placeholder-white/40 rounded-2xl px-3.5 py-3 text-[16px] focus:ring-2 focus:ring-ios-blue transition"
+                        >
+                    </div>
+
+                    <!-- Quick Calorie Count Increment Pills -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" data-add-kcal="50" class="quick-kcal-btn ios-btn min-h-[38px] rounded-xl bg-ios-blue/15 border border-ios-blue/25 text-ios-blue text-xs font-bold">
+                            +50 kcal
+                        </button>
+                        <button type="button" data-add-kcal="100" class="quick-kcal-btn ios-btn min-h-[38px] rounded-xl bg-ios-blue/15 border border-ios-blue/25 text-ios-blue text-xs font-bold">
+                            +100 kcal
+                        </button>
+                        <button type="button" data-add-kcal="250" class="quick-kcal-btn ios-btn min-h-[38px] rounded-xl bg-ios-blue/15 border border-ios-blue/25 text-ios-blue text-xs font-bold">
+                            +250 kcal
+                        </button>
+                    </div>
+
+                    <div class="flex gap-2.5">
+                        <div class="relative flex-1">
+                            <label for="input-food-calories" class="sr-only">Calorie Count (kcal)</label>
+                            <input
+                                type="number"
+                                id="input-food-calories"
+                                inputmode="numeric"
+                                pattern="[0-9]*"
+                                placeholder="Calorie Count"
+                                class="glass-input w-full min-h-[46px] placeholder-white/40 rounded-2xl px-3.5 py-3 pr-12 text-[16px] focus:ring-2 focus:ring-ios-blue transition"
+                            >
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-white/45 pointer-events-none">kcal</span>
+                        </div>
+                        <button type="submit" class="ios-btn min-h-[46px] bg-ios-blue text-white font-semibold rounded-2xl px-5 py-3 text-[15px] shadow-md flex items-center justify-center gap-1.5 whitespace-nowrap">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            <span>Add Food</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Today's Meal Log List -->
+            <div>
+                <div class="flex items-center justify-between px-1 mb-2">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-white/60">Today's Meal Log</h2>
+                    <span id="food-count-badge" class="text-xs font-medium text-white/45">0 items</span>
+                </div>
+                <div id="food-list-container" class="glass-card rounded-3xl overflow-hidden divide-y divide-white/10">
+                    <!-- Food items rendered via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- TAB 2: GYM (WEIGHTS / CALORIE BURN / STEPS)                  -->
+        <!-- ============================================================ -->
+        <section id="view-gym" class="space-y-4 hidden">
+
+            <!-- Native iOS 3-Segment Control -->
+            <div class="glass-card p-1 rounded-2xl grid grid-cols-3 gap-1" role="tablist" aria-label="Gym Tracker Mode">
+                <button
+                    type="button"
+                    id="seg-gym-weights"
+                    role="tab"
+                    aria-selected="true"
+                    class="ios-btn min-h-[40px] rounded-xl text-[12px] font-semibold transition-all bg-white/20 text-white shadow-sm"
+                >
+                    🏋️ Weights
+                </button>
+                <button
+                    type="button"
+                    id="seg-gym-burn"
+                    role="tab"
+                    aria-selected="false"
+                    class="ios-btn min-h-[40px] rounded-xl text-[12px] font-semibold transition-all text-white/60"
+                >
+                    🔥 Calorie Burn
+                </button>
+                <button
+                    type="button"
+                    id="seg-gym-steps"
+                    role="tab"
+                    aria-selected="false"
+                    class="ios-btn min-h-[40px] rounded-xl text-[12px] font-semibold transition-all text-white/60"
+                >
+                    👟 Steps
+                </button>
+            </div>
+
+            <!-- ==================== SUB-VIEW A: WEIGHTS ==================== -->
+            <div id="gym-subview-weights" class="space-y-4">
+                <!-- Gym Summary Strip -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="glass-card rounded-3xl p-4">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-white/55 block">Exercises</span>
+                        <div class="flex items-baseline gap-1.5 mt-1">
+                            <span id="gym-stat-exercises" class="text-2xl font-bold text-white">0</span>
+                            <span class="text-xs text-white/45">logged</span>
+                        </div>
+                    </div>
+                    <div class="glass-card rounded-3xl p-4">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-white/55 block">Total Sets / Vol</span>
+                        <div class="flex items-baseline gap-1.5 mt-1">
+                            <span id="gym-stat-sets" class="text-2xl font-bold text-ios-orange">0</span>
+                            <span id="gym-stat-volume" class="text-xs text-white/45">sets (0 kg)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Exercise Form Card -->
+                <div class="glass-card rounded-3xl p-4">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-white/60 mb-3 px-1">Add Exercise</h2>
+                    <form id="form-add-exercise" class="space-y-3" novalidate>
+                        <div class="relative">
+                            <label for="input-exercise-name" class="sr-only">Exercise Name</label>
+                            <input
+                                type="text"
+                                id="input-exercise-name"
+                                list="exercise-history-list"
+                                placeholder="e.g., Bench Press, Cable Crunch, Squats"
+                                autocomplete="off"
+                                class="glass-input w-full min-h-[46px] placeholder-white/40 rounded-2xl px-3.5 py-3 text-[16px] focus:ring-2 focus:ring-ios-orange transition"
+                            >
+                            <datalist id="exercise-history-list"></datalist>
+                        </div>
+
+                        <!-- Weight Stepper Row -->
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="btn-weight-minus" class="ios-btn min-h-[46px] bg-white/10 border border-white/10 text-white font-semibold rounded-2xl px-3.5 py-3 text-sm whitespace-nowrap">
+                                −2.5 kg
+                            </button>
+                            <div class="relative flex-1">
+                                <label for="input-exercise-weight" class="sr-only">Weight (kg)</label>
+                                <input
+                                    type="number"
+                                    id="input-exercise-weight"
+                                    inputmode="decimal"
+                                    step="any"
+                                    placeholder="Weight"
+                                    class="glass-input w-full min-h-[46px] placeholder-white/40 rounded-2xl px-3.5 py-3 pr-10 text-[16px] font-semibold text-center focus:ring-2 focus:ring-ios-orange transition"
+                                >
+                                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-white/45 pointer-events-none">kg</span>
+                            </div>
+                            <button type="button" id="btn-weight-plus" class="ios-btn min-h-[46px] bg-white/10 border border-white/10 text-white font-semibold rounded-2xl px-3.5 py-3 text-sm whitespace-nowrap">
+                                +2.5 kg
+                            </button>
+                        </div>
+
+                        <!-- Sets / Reps & Submit -->
+                        <div class="flex gap-2.5">
+                            <div class="glass-input flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2 flex-1 min-h-[46px]">
+                                <input type="number" id="input-exercise-sets" inputmode="numeric" placeholder="3" class="w-10 bg-transparent text-center text-[15px] font-medium text-white placeholder-white/40 focus:outline-none">
+                                <span class="text-xs text-white/45">sets ×</span>
+                                <input type="number" id="input-exercise-reps" inputmode="numeric" placeholder="10" class="w-10 bg-transparent text-center text-[15px] font-medium text-white placeholder-white/40 focus:outline-none">
+                                <span class="text-xs text-white/45">reps</span>
+                            </div>
+
+                            <button type="submit" class="ios-btn min-h-[46px] bg-ios-orange text-white font-semibold rounded-2xl px-5 py-3 text-[15px] shadow-md flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                                <span>Log</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Workout Log List -->
+                <div>
+                    <div class="flex items-center justify-between px-1 mb-2">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-white/60">Workout Log</h2>
+                        <span id="gym-count-badge" class="text-xs font-medium text-white/45">0 entries</span>
+                    </div>
+                    <div id="gym-list-container" class="space-y-2.5"></div>
+                </div>
+            </div>
+
+            <!-- ==================== SUB-VIEW B: CALORIE BURN ==================== -->
+            <div id="gym-subview-burn" class="space-y-4 hidden">
+                <!-- Daily Burn Summary & Progress Bar Card -->
+                <div class="glass-card rounded-3xl p-5">
+                    <div class="flex items-start justify-between mb-3">
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-white/55 block">Total Daily Burn</span>
+                            <div class="flex items-baseline gap-1.5 mt-1">
+                                <span id="burn-total-val" class="text-3xl font-bold text-ios-orange tracking-tight">0</span>
+                                <span class="text-sm font-medium text-white/55">/ <span id="burn-target-display">500</span> kcal</span>
+                            </div>
+                        </div>
+                        <button type="button" id="btn-edit-burn-target" class="ios-btn min-h-[34px] flex items-center gap-1 bg-ios-orange/20 border border-ios-orange/30 text-ios-orange px-2.5 py-1 rounded-xl text-xs font-bold">
+                            <span>Goal</span>
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Combined Breakdown Strip -->
+                    <div class="grid grid-cols-3 gap-2 mb-3.5 bg-white/[0.05] rounded-2xl p-2.5 text-center border border-white/10">
+                        <div>
+                            <span class="text-[10px] font-semibold uppercase text-white/50 block">Manual Gym</span>
+                            <span id="burn-manual-val" class="text-xs font-bold text-ios-orange mt-0.5 block">0 kcal</span>
+                        </div>
+                        <div class="border-x border-white/10">
+                            <span class="text-[10px] font-semibold uppercase text-white/50 block">Auto Steps</span>
+                            <span id="burn-steps-auto-val" class="text-xs font-bold text-ios-green mt-0.5 block">0 kcal</span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-semibold uppercase text-white/50 block">Combined</span>
+                            <span id="burn-combined-val" class="text-xs font-bold text-white mt-0.5 block">0 kcal</span>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="w-full h-3 bg-white/10 rounded-full overflow-hidden">
+                        <div id="burn-progress-bar" class="h-full bg-gradient-to-r from-ios-orange to-ios-red rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between items-center mt-2 text-xs text-white/60">
+                        <span id="burn-status-text">500 kcal left to hit burn goal</span>
+                        <span id="burn-percent-text" class="font-semibold text-ios-orange">0%</span>
+                    </div>
+                </div>
+
+                <!-- Add Manual Calorie Burn Form Card -->
+                <div class="glass-card rounded-3xl p-4">
+                    <div class="flex items-center justify-between mb-2.5 px-1">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-white/60">Add Manual Burn</h2>
+                        <span class="text-[11px] text-white/40">Activity presets</span>
+                    </div>
+
+                    <div class="flex items-center gap-2 overflow-x-auto pb-2.5 mb-2.5 no-scrollbar">
+                        <button type="button" data-activity="Treadmill" data-burn="250" class="preset-burn-btn ios-btn min-h-[34px] flex-shrink-0 px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-xs font-semibold text-white/90">
+                            🏃 Treadmill · 250
+                        </button>
+                        <button type="button" data-activity="Elliptical" data-burn="200" class="preset-burn-btn ios-btn min-h-[34px] flex-shrink-0 px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-xs font-semibold text-white/90">
+                            ⚡ Elliptical · 200
+                        </button>
+                        <button type="button" data-activity="Weight Lifting" data-burn="180" class="preset-burn-btn ios-btn min-h-[34px] flex-shrink-0 px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-xs font-semibold text-white/90">
+                            🏋️ Weight Lifting · 180
+                        </button>
+                        <button type="button" data-activity="HIIT" data-burn="300" class="preset-burn-btn ios-btn min-h-[34px] flex-shrink-0 px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-xs font-semibold text-white/90">
+                            🔥 HIIT · 300
+                        </button>
+                    </div>
+
+                    <form id="form-add-burn" class="space-y-3" novalidate>
+                        <input
+                            type="text"
+                            id="input-burn-activity"
+                            placeholder="Activity / Workout (e.g., Treadmill, HIIT)"
+                            autocomplete="off"
+                            class="glass-input w-full min-h-[46px] placeholder-white/40 rounded-2xl px-3.5 py-3 text-[16px] focus:ring-2 focus:ring-ios-orange transition"
+                        >
+
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" data-add-burn="50" class="quick-burn-btn ios-btn min-h-[38px] rounded-xl bg-ios-orange/15 border border-ios-orange/25 text-ios-orange text-xs font-bold">
+                                +50 kcal
+                            </button>
+                            <button type="button" data-add-burn="100" class="quick-burn-btn ios-btn min-h-[38px] rounded-xl bg-ios-orange/15 border border-ios-orange/25 text-ios-orange text-xs font-bold">
+                                +100 kcal
+                            </button>
+                            <button type="button" data-add-burn="200" class="quick-burn-btn ios-btn min-h-[38px] rounded-xl bg-ios-orange/15 border border-ios-orange/25 text-ios-orange text-xs font-bold">
+                                +200 kcal
+                            </button>
+                        </div>
+
+                        <div class="flex gap-2.5">
+                            <div class="relative flex-1">
+                                <input
+                                    type="number"
+                                    id="input-burn-calories"
+                                    inputmode="numeric"
+                                    pattern="[0-9]*"
+                                    placeholder="Calories Burned"
+                                    class="glass-input w-full min-h-[46px] placeholder-white/40 rounded-2xl px-3.5 py-3 pr-12 text-[16px] focus:ring-2 focus:ring-ios-orange transition"
+                                >
+                                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-white/45 pointer-events-none">kcal</span>
+                            </div>
+                            <button type="submit" class="ios-btn min-h-[46px] bg-ios-orange text-white font-semibold rounded-2xl px-5 py-3 text-[15px] shadow-md flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                                <span>Add Burn</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Burned Calories Log List (Includes Auto-Synced Steps Burn Summary Row) -->
+                <div>
+                    <div class="flex items-center justify-between px-1 mb-2">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-white/60">Daily Burn Log</h2>
+                        <span id="burn-count-badge" class="text-xs font-medium text-white/45">0 entries</span>
+                    </div>
+                    <div id="burn-list-container" class="glass-card rounded-3xl overflow-hidden divide-y divide-white/10"></div>
+                </div>
+            </div>
+
+            <!-- ==================== SUB-VIEW C: STEPS (NEW TAB) ==================== -->
+            <div id="gym-subview-steps" class="space-y-4 hidden">
+                <!-- Daily Step Goal Card -->
+                <div class="glass-card rounded-3xl p-5">
+                    <div class="flex items-start justify-between mb-3">
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-white/55 block">Daily Steps</span>
+                            <div class="flex items-baseline gap-1.5 mt-1">
+                                <span id="steps-total-val" class="text-3xl font-bold text-ios-green tracking-tight">0</span>
+                                <span class="text-sm font-medium text-white/55">/ <span id="steps-target-display">10,000</span></span>
+                            </div>
+                        </div>
+                        <button type="button" id="btn-edit-step-target" class="ios-btn min-h-[34px] flex items-center gap-1 bg-ios-green/20 border border-ios-green/30 text-ios-green px-2.5 py-1 rounded-xl text-xs font-bold">
+                            <span>Goal</span>
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Step Progress Bar -->
+                    <div class="w-full h-3 bg-white/10 rounded-full overflow-hidden">
+                        <div id="steps-progress-bar" class="h-full bg-gradient-to-r from-ios-green to-ios-teal rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between items-center mt-2 text-xs text-white/60">
+                        <span id="steps-status-text">10,000 steps left to hit daily goal</span>
+                        <span id="steps-percent-text" class="font-semibold text-ios-green">0%</span>
+                    </div>
+
+                    <!-- Today's Auto-Calculated Step Metrics -->
+                    <div class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-white/10 text-center">
+                        <div class="bg-white/[0.06] rounded-2xl p-2.5">
+                            <span class="text-[10px] font-semibold uppercase tracking-wider text-white/50 block">Auto Burn</span>
+                            <span id="steps-today-kcal" class="text-sm font-bold text-ios-orange mt-0.5 block">0 kcal</span>
+                        </div>
+                        <div class="bg-white/[0.06] rounded-2xl p-2.5">
+                            <span class="text-[10px] font-semibold uppercase tracking-wider text-white/50 block">Distance</span>
+                            <span id="steps-today-km" class="text-sm font-bold text-ios-teal mt-0.5 block">0.00 km</span>
+                        </div>
+                        <div class="bg-white/[0.06] rounded-2xl p-2.5">
+                            <span class="text-[10px] font-semibold uppercase tracking-wider text-white/50 block">Active Time</span>
+                            <span id="steps-today-min" class="text-sm font-bold text-ios-green mt-0.5 block">0 min</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Step-to-Calorie Auto-Calculation Form -->
+                <div class="glass-card rounded-3xl p-4 space-y-3.5">
+                    <div class="flex items-center justify-between px-1">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-white/60">Log Steps · Live Global Burn</h2>
+                        <span id="step-live-rate-badge" class="text-[11px] font-semibold text-ios-green bg-ios-green/15 px-2 py-0.5 rounded-full">0.0400 kcal/step</span>
+                    </div>
+
+                    <form id="form-add-steps" class="space-y-3" novalidate>
+                        <!-- Steps Input -->
+                        <div class="relative">
+                            <label for="input-steps-count" class="sr-only">Enter Steps</label>
+                            <input
+                                type="number"
+                                id="input-steps-count"
+                                inputmode="numeric"
+                                min="1"
+                                placeholder="Enter steps (e.g., 1, 1000, 5000)"
+                                class="glass-input w-full min-h-[48px] placeholder-white/40 rounded-2xl px-3.5 py-3 pr-16 text-[17px] font-bold focus:ring-2 focus:ring-ios-green transition"
+                            >
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-white/45 pointer-events-none">steps</span>
+                        </div>
+
+                        <!-- Quick-Fill / Increment Chips -->
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button type="button" data-add-steps="500" class="quick-steps-btn ios-btn min-h-[36px] rounded-xl bg-ios-green/15 border border-ios-green/25 text-ios-green text-xs font-bold">+500</button>
+                            <button type="button" data-add-steps="1000" class="quick-steps-btn ios-btn min-h-[36px] rounded-xl bg-ios-green/15 border border-ios-green/25 text-ios-green text-xs font-bold">+1,000</button>
+                            <button type="button" data-add-steps="2500" class="quick-steps-btn ios-btn min-h-[36px] rounded-xl bg-ios-green/15 border border-ios-green/25 text-ios-green text-xs font-bold">+2,500</button>
+                            <button type="button" data-add-steps="5000" class="quick-steps-btn ios-btn min-h-[36px] rounded-xl bg-ios-green/15 border border-ios-green/25 text-ios-green text-xs font-bold">+5,000</button>
+                        </div>
+
+                        <!-- Prominent Auto-Populated Calorie Burn Result Box -->
+                        <div class="rounded-2xl p-3.5 bg-gradient-to-br from-ios-green/20 via-ios-teal/10 to-ios-orange/15 border border-ios-green/30">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-ios-green block">Auto-Calculated Burn</span>
+                                    <div class="flex items-baseline gap-1.5 mt-0.5">
+                                        <span id="live-step-kcal-output" class="text-2xl font-extrabold text-white tracking-tight">0.00 kcal</span>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <span id="live-step-distance-output" class="text-xs font-bold text-ios-teal block">0.00 km</span>
+                                    <span id="live-step-time-output" class="text-[11px] font-medium text-white/65 block">0.0 min active</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Global Data Algorithm Mode Selector -->
+                        <div>
+                            <label for="select-step-mode" class="text-[11px] font-semibold uppercase tracking-wider text-white/55 block mb-1.5 px-1">Algorithm / Pace Mode</label>
+                            <select id="select-step-mode" class="glass-input w-full min-h-[44px] rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-white bg-[#1C1E26] focus:ring-2 focus:ring-ios-green">
+                                <option value="global">Global Standard (0.04 kcal/step @ 70kg)</option>
+                                <option value="normal_walk">Normal Walk (4.5 km/h · ACSM)</option>
+                                <option value="brisk_walk">Brisk Walk (5.5 km/h · ACSM)</option>
+                                <option value="incline_walk">Incline Walk (12% Grade · ACSM)</option>
+                                <option value="jogging">Jogging (8.0 km/h · ACSM)</option>
+                            </select>
+                        </div>
+
+                        <!-- Compact Body Profile Calibration -->
+                        <div class="bg-white/[0.05] rounded-2xl p-3 border border-white/10 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-white/60">Body Calibration</span>
+                                <button type="button" id="btn-reset-step-profile" class="ios-btn text-[11px] font-bold text-ios-teal bg-ios-teal/15 px-2.5 py-1 rounded-lg">
+                                    Global Avg (70kg / 170cm)
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div class="relative">
+                                    <label for="input-profile-weight" class="text-[10px] text-white/50 block mb-1">Body Weight</label>
+                                    <input type="number" id="input-profile-weight" inputmode="decimal" step="0.5" min="25" max="250" value="70" class="glass-input w-full min-h-[40px] rounded-xl px-3 py-2 pr-9 text-sm font-bold">
+                                    <span class="absolute right-3 bottom-2.5 text-xs text-white/45 pointer-events-none">kg</span>
+                                </div>
+                                <div class="relative">
+                                    <label for="input-profile-height" class="text-[10px] text-white/50 block mb-1">Height</label>
+                                    <input type="number" id="input-profile-height" inputmode="numeric" min="100" max="240" value="170" class="glass-input w-full min-h-[40px] rounded-xl px-3 py-2 pr-9 text-sm font-bold">
+                                    <span class="absolute right-3 bottom-2.5 text-xs text-white/45 pointer-events-none">cm</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Add Steps Button -->
+                        <button type="submit" class="ios-btn w-full min-h-[48px] bg-gradient-to-r from-ios-green to-emerald-500 text-black font-bold rounded-2xl px-5 py-3 text-[16px] shadow-md flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            <span>Add Steps</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Today's Step Entries List -->
+                <div>
+                    <div class="flex items-center justify-between px-1 mb-2">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-white/60">Today's Step Entries</h2>
+                        <span id="steps-count-badge" class="text-xs font-medium text-white/45">0 sessions</span>
+                    </div>
+                    <div id="steps-list-container" class="glass-card rounded-3xl overflow-hidden divide-y divide-white/10"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== FIXED iOS BOTTOM TAB BAR ==================== -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 glass-bar border-t border-white/10 pb-tab-bar">
+        <div class="max-w-md mx-auto grid grid-cols-2 pt-1.5">
+            <button id="tab-calories" class="ios-btn flex flex-col items-center justify-center py-1 text-ios-blue transition-colors" aria-selected="true">
+                <svg class="w-6 h-6 mb-0.5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2C12 2 7 7.2 7 12.5C7 15.8 9.2 18.5 12 19.3C11.4 18.2 11 16.9 11 15.5C11 12.9 13 10.5 13 10.5C13 10.5 14.5 12.2 14.5 14.5C14.5 16.1 13.7 17.5 12.5 18.4C15.1 17.8 17 15.4 17 12.5C17 7.2 12 2 12 2Z"/>
+                </svg>
+                <span class="text-[11px] font-semibold tracking-tight">Daily Calories</span>
+            </button>
+
+            <button id="tab-gym" class="ios-btn flex flex-col items-center justify-center py-1 text-white/45 transition-colors" aria-selected="false">
+                <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5v11M17.5 6.5v11M3.5 8.5v7M20.5 8.5v7M6.5 12h11"></path>
+                </svg>
+                <span class="text-[11px] font-semibold tracking-tight">Gym</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== INLINE GOAL EDIT MODAL ==================== -->
+    <div id="modal-target" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 ios-blur px-6">
+        <div class="glass-card w-full max-w-xs rounded-3xl p-5 shadow-2xl animate-item">
+            <h3 id="modal-target-title" class="text-lg font-bold text-center mb-1">Daily Calorie Target</h3>
+            <p id="modal-target-desc" class="text-xs text-white/60 text-center mb-4">Set your daily intake goal in kcal</p>
+
+            <div class="relative mb-3">
+                <input
+                    type="number"
+                    id="input-modal-target"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    class="glass-input w-full text-center text-2xl font-bold rounded-2xl py-3 px-4 focus:ring-2 focus:ring-ios-blue"
+                >
+            </div>
+
+            <button type="button" id="btn-reset-default-target" class="ios-btn w-full min-h-[38px] mb-3 py-2 rounded-xl bg-ios-blue/20 text-ios-blue font-semibold text-xs">
+                Reset to Default (2,000 kcal)
+            </button>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <button id="btn-cancel-target" class="ios-btn min-h-[44px] py-2.5 rounded-xl bg-white/10 text-white/80 font-semibold text-sm">
+                    Cancel
+                </button>
+                <button id="btn-save-target" class="ios-btn min-h-[44px] py-2.5 rounded-xl bg-ios-blue text-white font-semibold text-sm">
+                    Save Goal
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SETTINGS & iOS INSTALL SHEET ==================== -->
+    <div id="modal-pwa-guide" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 ios-blur">
+        <div class="glass-card w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 pb-8 shadow-2xl animate-item max-h-[90vh] overflow-y-auto">
+            <div class="w-10 h-1 bg-white/25 rounded-full mx-auto mb-4 sm:hidden"></div>
+
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold">Settings & iPhone App</h3>
+                <button id="btn-close-pwa" class="ios-btn w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white/70">✕</button>
+            </div>
+
+            <!-- Background Controls -->
+            <div class="bg-white/[0.06] border border-white/10 rounded-2xl p-4 mb-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-white/70">Background Dimness</span>
+                    <span id="bg-dim-label" class="text-xs font-semibold text-ios-blue">62%</span>
+                </div>
+                <input type="range" id="input-bg-dim" min="25" max="88" value="62" class="w-full accent-ios-blue">
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <label class="ios-btn min-h-[40px] rounded-xl bg-ios-blue/20 border border-ios-blue/30 text-ios-blue text-xs font-bold flex items-center justify-center cursor-pointer">
+                        Upload Photo
+                        <input type="file" id="input-bg-upload" accept="image/*" class="hidden">
+                    </label>
+                    <button type="button" id="btn-bg-reset" class="ios-btn min-h-[40px] rounded-xl bg-white/10 border border-white/10 text-white/85 text-xs font-bold">
+                        Reset Default Gym
+                    </button>
+                </div>
+            </div>
+
+            <!-- iPhone Safari Add to Home Screen Guide -->
+            <div class="space-y-3 text-sm text-white/80 bg-white/[0.06] border border-white/10 p-4 rounded-2xl mb-5">
+                <p class="text-xs font-bold uppercase tracking-wider text-white/60">Add to iPhone Home Screen</p>
+                <div class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-ios-blue text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
+                    <p>Open this page in <strong>Safari</strong> on your iPhone.</p>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-ios-blue text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
+                    <p>Tap the <strong>Share</strong> icon <span class="px-1.5 py-0.5 rounded bg-white/10 text-ios-blue font-semibold">⎋</span> at the bottom of Safari.</p>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-ios-blue text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
+                    <p>Tap <strong>"Add to Home Screen"</strong>, then tap <strong>Add</strong>.</p>
+                </div>
+            </div>
+
+            <button id="btn-got-it-pwa" class="ios-btn w-full py-3.5 rounded-2xl bg-ios-blue text-white font-semibold text-base">
+                Done
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MONTHLY CALENDAR & DAILY DATA MODAL ==================== -->
+    <div id="modal-calendar" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 ios-blur">
+        <div class="glass-card w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 pb-7 shadow-2xl animate-item max-h-[92vh] overflow-y-auto">
+            <div class="w-10 h-1 bg-white/25 rounded-full mx-auto mb-4 sm:hidden"></div>
+
+            <!-- Calendar Header -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="btn-cal-prev-month" aria-label="Previous Month" class="ios-btn w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-ios-blue">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                    </button>
+                    <h3 id="cal-modal-month-year" class="text-[16px] font-bold tracking-tight min-w-[134px] text-center">December 2026</h3>
+                    <button type="button" id="btn-cal-next-month" aria-label="Next Month" class="ios-btn w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-ios-blue">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btn-cal-jump-today" class="ios-btn h-9 px-3 rounded-xl bg-ios-blue/20 text-ios-blue text-xs font-bold">Today</button>
+                    <button type="button" id="btn-close-calendar" aria-label="Close Calendar" class="ios-btn w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white/75 text-sm font-bold">✕</button>
+                </div>
+            </div>
+
+            <!-- Data Legend -->
+            <div class="flex items-center justify-center flex-wrap gap-3 text-[11px] font-medium text-white/65 mb-3 py-1.5 px-3 rounded-xl bg-white/[0.06]">
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-ios-blue"></span>Intake</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-ios-orange"></span>Gym / Burn</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-ios-green"></span>Steps</span>
+            </div>
+
+            <!-- Weekday Headers -->
+            <div class="grid grid-cols-7 gap-1 text-center mb-1.5">
+                <span class="text-[10px] font-semibold uppercase text-white/45">Sun</span>
+                <span class="text-[10px] font-semibold uppercase text-white/45">Mon</span>
+                <span class="text-[10px] font-semibold uppercase text-white/45">Tue</span>
+                <span class="text-[10px] font-semibold uppercase text-white/45">Wed</span>
+                <span class="text-[10px] font-semibold uppercase text-white/45">Thu</span>
+                <span class="text-[10px] font-semibold uppercase text-white/45">Fri</span>
+                <span class="text-[10px] font-semibold uppercase text-white/45">Sat</span>
+            </div>
+
+            <!-- Monthly Days Grid -->
+            <div id="calendar-grid" class="grid grid-cols-7 gap-1 mb-4"></div>
+
+            <!-- Selected Day 4-Stat Breakdown Preview -->
+            <div class="bg-white/[0.06] border border-white/10 rounded-2xl p-3.5">
+                <div class="flex items-center justify-between mb-2.5">
+                    <div>
+                        <p id="cal-preview-date-title" class="text-sm font-bold text-white">Today</p>
+                        <p id="cal-preview-date-sub" class="text-[11px] text-white/55">Daily summary</p>
+                    </div>
+                    <button type="button" id="btn-cal-open-day" class="ios-btn min-h-[34px] px-3.5 py-1.5 rounded-xl bg-ios-blue text-white text-xs font-semibold shadow-sm">
+                        Open Day
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-center">
+                    <div class="bg-black/30 rounded-xl p-2.5 border border-white/5">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-white/45 block">Intake</span>
+                        <span id="cal-preview-intake" class="text-sm font-bold text-ios-blue mt-0.5 block">0 kcal</span>
+                        <span id="cal-preview-intake-sub" class="text-[10px] text-white/45 block">0 meals</span>
+                    </div>
+                    <div class="bg-black/30 rounded-xl p-2.5 border border-white/5">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-white/45 block">Gym</span>
+                        <span id="cal-preview-gym" class="text-sm font-bold text-ios-orange mt-0.5 block">0 ex</span>
+                        <span id="cal-preview-gym-sub" class="text-[10px] text-white/45 block">0 sets</span>
+                    </div>
+                    <div class="bg-black/30 rounded-xl p-2.5 border border-white/5">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-white/45 block">Steps</span>
+                        <span id="cal-preview-steps" class="text-sm font-bold text-ios-green mt-0.5 block">0</span>
+                        <span id="cal-preview-steps-sub" class="text-[10px] text-white/45 block">0 kcal</span>
+                    </div>
+                    <div class="bg-black/30 rounded-xl p-2.5 border border-white/5">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-white/45 block">Total Burned</span>
+                        <span id="cal-preview-burn" class="text-sm font-bold text-ios-red mt-0.5 block">0 kcal</span>
+                        <span id="cal-preview-burn-sub" class="text-[10px] text-white/45 block">Gym + Steps</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+        <div class="glass-card px-4 py-2 rounded-full text-xs font-semibold text-white shadow-xl border border-white/15">
+            <span id="toast-message">Saved</span>
+        </div>
+    </div>
+
+    <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script>
+        (function () {
+            'use strict';
+
+            // Storage Keys (Preserving all existing keys + adding Steps & Background keys)
+            const STORAGE_KEYS = {
+                FOOD_LOGS: 'fittrack_food_logs_v1',
+                GYM_LOGS: 'fittrack_gym_logs_v1',
+                BURN_LOGS: 'fittrack_burn_logs_v1',
+                STEP_LOGS: 'fittrack_step_logs_v1',
+                CALORIE_TARGET: 'fittrack_calorie_target_v2',
+                BURN_TARGET: 'fittrack_burn_target_v1',
+                STEP_TARGET: 'fittrack_step_target_v1',
+                STEP_PROFILE: 'fittrack_step_profile_v1',
+                ACTIVE_TAB: 'fittrack_active_tab_v1',
+                GYM_SUBTAB: 'fittrack_gym_subtab_v1',
+                BG_DIM: 'fittrack_bg_dim_v1',
+                BG_CUSTOM: 'fittrack_bg_custom_v1'
+            };
+
+            // Scientific Step-to-Calorie Modes
+            const STEP_MODES = {
+                global: { label: 'Global Standard', shortLabel: 'Global Avg' },
+                normal_walk: { label: 'Normal Walk (4.5 km/h)', shortLabel: 'Normal Walk' },
+                brisk_walk: { label: 'Brisk Walk (5.5 km/h)', shortLabel: 'Brisk Walk' },
+                incline_walk: { label: 'Incline Walk (12%)', shortLabel: 'Incline 12%' },
+                jogging: { label: 'Jogging (8.0 km/h)', shortLabel: 'Jogging' }
+            };
+
+            // ==================== HELPER UTILITIES ====================
+            function getTodayISO() {
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = String(now.getMonth() + 1).padStart(2, '0');
+                const d = String(now.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+
+            function shiftDateISO(isoStr, deltaDays) {
+                const [y, m, d] = isoStr.split('-').map(Number);
+                const dt = new Date(y, m - 1, d + deltaDays);
+                return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+            }
+
+            function formatDateDisplay(isoStr) {
+                const today = getTodayISO();
+                if (isoStr === today) return 'Today';
+                if (isoStr === shiftDateISO(today, -1)) return 'Yesterday';
+                if (isoStr === shiftDateISO(today, 1)) return 'Tomorrow';
+                const [y, m, d] = isoStr.split('-').map(Number);
+                return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            }
+
+            function loadJSON(key, fallback) {
+                try {
+                    const raw = localStorage.getItem(key);
+                    return raw ? JSON.parse(raw) : fallback;
+                } catch (err) {
+                    return fallback;
+                }
+            }
+
+            function saveJSON(key, value) {
+                try {
+                    localStorage.setItem(key, JSON.stringify(value));
+                } catch (err) {
+                    showToast('Storage full');
+                }
+            }
+
+            function escapeHTML(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function formatExactKcal(val) {
+                if (!val || val <= 0) return '0.00';
+                if (val < 10) return val.toFixed(2);
+                if (val < 100) return val.toFixed(1);
+                return Math.round(val).toLocaleString();
+            }
+
+            // Application State
+            let state = {
+                activeTab: localStorage.getItem(STORAGE_KEYS.ACTIVE_TAB) || 'calories',
+                gymSubTab: localStorage.getItem(STORAGE_KEYS.GYM_SUBTAB) || 'weights',
+                selectedDate: getTodayISO(),
+                calorieTarget: parseInt(localStorage.getItem(STORAGE_KEYS.CALORIE_TARGET), 10) || 2000,
+                burnTarget: parseInt(localStorage.getItem(STORAGE_KEYS.BURN_TARGET), 10) || 500,
+                stepTarget: parseInt(localStorage.getItem(STORAGE_KEYS.STEP_TARGET), 10) || 10000,
+                stepProfile: loadJSON(STORAGE_KEYS.STEP_PROFILE, { weightKg: 70, heightCm: 170, mode: 'global' }),
+                foodLogs: loadJSON(STORAGE_KEYS.FOOD_LOGS, {}),
+                gymLogs: loadJSON(STORAGE_KEYS.GYM_LOGS, {}),
+                burnLogs: loadJSON(STORAGE_KEYS.BURN_LOGS, {}),
+                stepLogs: loadJSON(STORAGE_KEYS.STEP_LOGS, {})
+            };
+
+            let editingGoalType = 'intake'; // 'intake' | 'burn' | 'steps'
+            let toastTimeout = null;
+            let calendarViewYear = new Date().getFullYear();
+            let calendarViewMonth = new Date().getMonth();
+            let calendarPreviewDate = getTodayISO();
+
+            function showToast(msg) {
+                const banner = document.getElementById('toast-banner');
+                const text = document.getElementById('toast-message');
+                if (!banner || !text) return;
+                text.textContent = msg;
+                banner.classList.remove('opacity-0');
+                banner.classList.add('opacity-100');
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    banner.classList.remove('opacity-100');
+                    banner.classList.add('opacity-0');
+                }, 2000);
+            }
+
+            // ==================== GLOBAL STEP-TO-CALORIE ALGORITHM ENGINE ====================
+            function calculateStepMetrics(steps, weightKg, heightCm, mode) {
+                const s = Math.max(0, Number(steps) || 0);
+                const w = Math.max(25, Number(weightKg) || 70);
+                const h = Math.max(100, Number(heightCm) || 170);
+
+                let strideMeters = h * 0.00415; // Global average stride factor
+                let speedMPerMin = 75;          // 4.5 km/h = 75 m/min
+                let kcal = 0;
+
+                if (mode === 'global') {
+                    // Global Standard: 0.04 kcal/step for 70 kg reference adult, scaled by body weight
+                    strideMeters = h * 0.00415;
+                    speedMPerMin = 75;
+                    kcal = s * 0.04 * (w / 70);
+                } else if (mode === 'normal_walk') {
+                    // ACSM Walking Equation: VO2 = 3.5 + 0.1 * v (v = 75 m/min)
+                    strideMeters = h * 0.00415;
+                    speedMPerMin = 75;
+                    const distM = s * strideMeters;
+                    const vo2 = 3.5 + 0.1 * speedMPerMin;
+                    kcal = ((vo2 * w) / 200) * (distM / speedMPerMin);
+                } else if (mode === 'brisk_walk') {
+                    // ACSM Brisk Walking (5.5 km/h => v = 91.67 m/min, stride factor 0.43)
+                    strideMeters = h * 0.0043;
+                    speedMPerMin = 91.67;
+                    const distM = s * strideMeters;
+                    const vo2 = 3.5 + 0.1 * speedMPerMin;
+                    kcal = ((vo2 * w) / 200) * (distM / speedMPerMin);
+                } else if (mode === 'incline_walk') {
+                    // ACSM Incline Walking (12% grade, v = 75 m/min, stride factor 0.39)
+                    strideMeters = h * 0.0039;
+                    speedMPerMin = 75;
+                    const distM = s * strideMeters;
+                    const vo2 = 3.5 + 0.1 * speedMPerMin + 1.8 * speedMPerMin * 0.12;
+                    kcal = ((vo2 * w) / 200) * (distM / speedMPerMin);
+                } else if (mode === 'jogging') {
+                    // ACSM Running Equation (8 km/h => v = 133.33 m/min, stride factor 0.55)
+                    strideMeters = h * 0.0055;
+                    speedMPerMin = 133.33;
+                    const distM = s * strideMeters;
+                    const vo2 = 3.5 + 0.2 * speedMPerMin;
+                    kcal = ((vo2 * w) / 200) * (distM / speedMPerMin);
+                }
+
+                const distanceMeters = s * strideMeters;
+                const distanceKm = distanceMeters / 1000;
+                const activeMinutes = distanceMeters / speedMPerMin;
+                const kcalPerStep = s > 0 ? kcal / s : calculateStepMetrics(1, w, h, mode).kcal;
+
+                return {
+                    steps: s,
+                    kcal,
+                    kcalPerStep,
+                    distanceKm,
+                    activeMinutes
+                };
+            }
+
+            // ==================== BACKGROUND & THEME CONTROLS ====================
+            function applyBackgroundSettings() {
+                const savedDim = parseInt(localStorage.getItem(STORAGE_KEYS.BG_DIM), 10);
+                const dimPct = !isNaN(savedDim) ? savedDim : 62;
+                document.documentElement.style.setProperty('--bg-dim', (dimPct / 100).toFixed(2));
+                document.getElementById('input-bg-dim').value = dimPct;
+                document.getElementById('bg-dim-label').textContent = `${dimPct}%`;
+
+                const customBg = localStorage.getItem(STORAGE_KEYS.BG_CUSTOM);
+                const bgLayer = document.getElementById('app-bg-layer');
+                if (customBg) {
+                    bgLayer.style.backgroundImage = `url('${customBg}'), radial-gradient(circle at 20% 15%, #232A38 0%, #11151E 50%, #07080B 100%)`;
+                } else {
+                    bgLayer.style.backgroundImage = `url('OIP.webp'), radial-gradient(circle at 20% 15%, #232A38 0%, #11151E 50%, #07080B 100%)`;
+                }
+            }
+
+            // ==================== TAB & DATE NAVIGATION ====================
+            function switchTab(tab) {
+                state.activeTab = tab === 'gym' ? 'gym' : 'calories';
+                localStorage.setItem(STORAGE_KEYS.ACTIVE_TAB, state.activeTab);
+
+                const viewCal = document.getElementById('view-calories');
+                const viewGym = document.getElementById('view-gym');
+                const tabCal = document.getElementById('tab-calories');
+                const tabGym = document.getElementById('tab-gym');
+
+                if (state.activeTab === 'calories') {
+                    viewCal.classList.remove('hidden');
+                    viewGym.classList.add('hidden');
+                    tabCal.classList.add('text-ios-blue');
+                    tabCal.classList.remove('text-white/45');
+                    tabGym.classList.remove('text-ios-orange');
+                    tabGym.classList.add('text-white/45');
+                } else {
+                    viewCal.classList.add('hidden');
+                    viewGym.classList.remove('hidden');
+                    tabGym.classList.add('text-ios-orange');
+                    tabGym.classList.remove('text-white/45');
+                    tabCal.classList.remove('text-ios-blue');
+                    tabCal.classList.add('text-white/45');
+                }
+            }
+
+            function switchGymSubTab(subTab) {
+                const valid = ['weights', 'burn', 'steps'].includes(subTab) ? subTab : 'weights';
+                state.gymSubTab = valid;
+                localStorage.setItem(STORAGE_KEYS.GYM_SUBTAB, valid);
+
+                const views = {
+                    weights: document.getElementById('gym-subview-weights'),
+                    burn: document.getElementById('gym-subview-burn'),
+                    steps: document.getElementById('gym-subview-steps')
+                };
+                const buttons = {
+                    weights: document.getElementById('seg-gym-weights'),
+                    burn: document.getElementById('seg-gym-burn'),
+                    steps: document.getElementById('seg-gym-steps')
+                };
+
+                Object.keys(views).forEach(key => {
+                    const isActive = key === valid;
+                    views[key].classList.toggle('hidden', !isActive);
+                    buttons[key].setAttribute('aria-selected', String(isActive));
+                    if (isActive) {
+                        buttons[key].classList.add('bg-white/20', 'text-white', 'shadow-sm');
+                        buttons[key].classList.remove('text-white/60');
+                    } else {
+                        buttons[key].classList.remove('bg-white/20', 'text-white', 'shadow-sm');
+                        buttons[key].classList.add('text-white/60');
+                    }
+                });
+            }
+
+            function updateDateUI() {
+                const label = formatDateDisplay(state.selectedDate);
+                document.getElementById('current-date-label').textContent = label;
+                const dot = document.getElementById('today-dot');
+                dot.classList.toggle('hidden', state.selectedDate !== getTodayISO());
+
+                renderAllViews();
+            }
+
+            function renderAllViews() {
+                renderCaloriesView();
+                renderGymView();
+                renderBurnView();
+                renderStepsView();
+            }
+
+            // ==================== DAILY DATA AGGREGATOR ====================
+            function getDailyStatsForISO(isoStr) {
+                const foods = state.foodLogs[isoStr] || [];
+                const gyms = state.gymLogs[isoStr] || [];
+                const burns = state.burnLogs[isoStr] || [];
+                const steps = state.stepLogs[isoStr] || [];
+
+                const intakeKcal = foods.reduce((sum, item) => sum + Number(item.calories || 0), 0);
+                const gymSets = gyms.reduce((sum, item) => sum + (Number(item.sets) || 1), 0);
+                const manualBurnKcal = burns.reduce((sum, item) => sum + Number(item.calories || 0), 0);
+                const totalSteps = steps.reduce((sum, item) => sum + Number(item.steps || 0), 0);
+                const stepsBurnKcal = steps.reduce((sum, item) => sum + Number(item.calories || 0), 0);
+                const totalBurnKcal = manualBurnKcal + stepsBurnKcal;
+
+                return {
+                    intakeKcal,
+                    foodCount: foods.length,
+                    gymCount: gyms.length,
+                    gymSets,
+                    manualBurnKcal,
+                    burnCount: burns.length,
+                    totalSteps,
+                    stepsBurnKcal,
+                    stepSessions: steps.length,
+                    totalBurnKcal
+                };
+            }
+
+            // ==================== TAB 1: DAILY CALORIES RENDER ====================
+            function renderCaloriesView() {
+                const items = state.foodLogs[state.selectedDate] || [];
+                const stats = getDailyStatsForISO(state.selectedDate);
+                const totalConsumed = stats.intakeKcal;
+                const totalBurned = Math.round(stats.totalBurnKcal);
+                const target = state.calorieTarget;
+                const remaining = target - totalConsumed;
+                const netKcal = Math.round(totalConsumed - stats.totalBurnKcal);
+
+                document.getElementById('cal-consumed-val').textContent = totalConsumed.toLocaleString();
+                document.getElementById('cal-target-display').textContent = target.toLocaleString();
+                document.getElementById('cal-ring-target-sub').textContent = `of ${target.toLocaleString()}`;
+                document.getElementById('cal-total-burned-badge').textContent = totalBurned.toLocaleString();
+                document.getElementById('cal-net-val').textContent = netKcal.toLocaleString();
+                document.getElementById('cal-strip-net').textContent = netKcal.toLocaleString();
+
+                const remValEl = document.getElementById('cal-remaining-val');
+                const remLabelEl = document.getElementById('cal-remaining-label');
+                const stripRemEl = document.getElementById('cal-strip-remaining');
+                const ringEl = document.getElementById('cal-ring-progress');
+
+                if (remaining >= 0) {
+                    remValEl.textContent = remaining.toLocaleString();
+                    remValEl.classList.remove('text-ios-red');
+                    remLabelEl.textContent = 'kcal left';
+                    stripRemEl.textContent = remaining.toLocaleString();
+                    stripRemEl.classList.remove('text-ios-red');
+                } else {
+                    remValEl.textContent = Math.abs(remaining).toLocaleString();
+                    remValEl.classList.add('text-ios-red');
+                    remLabelEl.textContent = 'kcal over';
+                    stripRemEl.textContent = `-${Math.abs(remaining).toLocaleString()}`;
+                    stripRemEl.classList.add('text-ios-red');
+                }
+
+                // Circular SVG Progress
+                const circumference = 2 * Math.PI * 42;
+                const ratio = Math.min(totalConsumed / Math.max(target, 1), 1);
+                ringEl.style.strokeDashoffset = circumference - (ratio * circumference);
+
+                ringEl.classList.remove('text-ios-blue', 'text-ios-green', 'text-ios-red');
+                if (totalConsumed > target) {
+                    ringEl.classList.add('text-ios-red');
+                } else if (totalConsumed >= target * 0.85) {
+                    ringEl.classList.add('text-ios-green');
+                } else {
+                    ringEl.classList.add('text-ios-blue');
+                }
+
+                // Meal List
+                const container = document.getElementById('food-list-container');
+                document.getElementById('food-count-badge').textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
+
+                if (items.length === 0) {
+                    container.innerHTML = `
+                        <div class="py-9 px-4 text-center">
+                            <p class="text-sm font-medium text-white/60">No meals logged for ${formatDateDisplay(state.selectedDate).toLowerCase()}.</p>
+                            <p class="text-xs text-white/40 mt-1">Tap a quick preset or enter a food above.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = items.map(item => `
+                    <div class="flex items-center justify-between px-4 py-3.5 animate-item">
+                        <div class="min-w-0 flex-1 pr-3">
+                            <p class="text-[15px] font-semibold text-white truncate">${escapeHTML(item.name)}</p>
+                            <p class="text-xs text-white/45 mt-0.5">${escapeHTML(item.time)}</p>
+                        </div>
+                        <div class="flex items-center gap-2.5 flex-shrink-0">
+                            <span class="bg-ios-blue/20 text-ios-blue font-bold text-xs px-2.5 py-1 rounded-xl">
+                                ${Number(item.calories).toLocaleString()} kcal
+                            </span>
+                            <button
+                                onclick="window.deleteFoodEntry('${item.id}')"
+                                aria-label="Delete ${escapeHTML(item.name)}"
+                                class="ios-btn w-8 h-8 rounded-full bg-ios-red/15 text-ios-red flex items-center justify-center"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            window.deleteFoodEntry = function (id) {
+                const list = state.foodLogs[state.selectedDate] || [];
+                state.foodLogs[state.selectedDate] = list.filter(entry => entry.id !== id);
+                saveJSON(STORAGE_KEYS.FOOD_LOGS, state.foodLogs);
+                renderCaloriesView();
+                showToast('Food removed');
+            };
+
+            // ==================== TAB 2A: WEIGHTS RENDER ====================
+            function getExerciseHistoryStats(exerciseName, excludeDate, excludeId) {
+                const target = (exerciseName || '').trim().toLowerCase();
+                if (!target) return { lastWeight: null, maxWeight: null };
+
+                let lastWeight = null;
+                let maxWeight = null;
+                const dates = Object.keys(state.gymLogs).sort((a, b) => b.localeCompare(a));
+
+                for (const date of dates) {
+                    for (const entry of (state.gymLogs[date] || [])) {
+                        if (date === excludeDate && entry.id === excludeId) continue;
+                        if ((entry.name || '').trim().toLowerCase() === target) {
+                            const w = Number(entry.weight);
+                            if (!isNaN(w)) {
+                                if (lastWeight === null) lastWeight = w;
+                                if (maxWeight === null || w > maxWeight) maxWeight = w;
+                            }
+                        }
+                    }
+                }
+                return { lastWeight, maxWeight };
+            }
+
+            function updateExerciseDatalist() {
+                const datalist = document.getElementById('exercise-history-list');
+                if (!datalist) return;
+                const seen = new Set();
+                const names = [];
+                const dates = Object.keys(state.gymLogs).sort((a, b) => b.localeCompare(a));
+                for (const date of dates) {
+                    for (const entry of (state.gymLogs[date] || [])) {
+                        const clean = (entry.name || '').trim();
+                        const lower = clean.toLowerCase();
+                        if (clean && !seen.has(lower)) {
+                            seen.add(lower);
+                            names.push(clean);
+                        }
+                    }
+                }
+                datalist.innerHTML = names.map(name => `<option value="${escapeHTML(name)}"></option>`).join('');
+            }
+
+            function renderGymView() {
+                updateExerciseDatalist();
+                const items = state.gymLogs[state.selectedDate] || [];
+                const totalSets = items.reduce((sum, item) => sum + (Number(item.sets) || 1), 0);
+                const totalVolume = items.reduce((sum, item) => sum + ((Number(item.sets) || 1) * (Number(item.reps) || 1) * (Number(item.weight) || 0)), 0);
+
+                document.getElementById('gym-stat-exercises').textContent = items.length;
+                document.getElementById('gym-stat-sets').textContent = totalSets;
+                document.getElementById('gym-stat-volume').textContent = `sets (${Math.round(totalVolume).toLocaleString()} kg)`;
+                document.getElementById('gym-count-badge').textContent = `${items.length} ${items.length === 1 ? 'entry' : 'entries'}`;
+
+                const container = document.getElementById('gym-list-container');
+                if (items.length === 0) {
+                    container.innerHTML = `
+                        <div class="glass-card rounded-3xl py-9 px-4 text-center">
+                            <p class="text-sm font-medium text-white/60">No exercises logged for ${formatDateDisplay(state.selectedDate).toLowerCase()}.</p>
+                            <p class="text-xs text-white/40 mt-1">Add an exercise and weight above.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = items.map(item => {
+                    const stats = getExerciseHistoryStats(item.name, state.selectedDate, item.id);
+                    const weightNum = Number(item.weight) || 0;
+                    const isPB = weightNum > 0 && (stats.maxWeight === null || weightNum >= stats.maxWeight);
+                    const setsCount = Number(item.sets) || 1;
+                    const repsLabel = item.reps ? ` × ${item.reps} reps` : '';
+
+                    return `
+                        <div class="glass-card rounded-3xl p-4 animate-item">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <p class="text-[15px] font-bold text-white truncate">${escapeHTML(item.name)}</p>
+                                        ${isPB ? '<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-ios-green/20 text-ios-green">PB</span>' : ''}
+                                    </div>
+                                    <p class="text-xs text-white/50 mt-1">${setsCount} ${setsCount === 1 ? 'set' : 'sets'}${repsLabel} · ${escapeHTML(item.time)}</p>
+                                </div>
+                                <span class="bg-ios-orange/20 text-ios-orange font-bold text-sm px-3 py-1 rounded-xl flex-shrink-0">
+                                    ${weightNum} kg
+                                </span>
+                            </div>
+                            <div class="flex items-center justify-end gap-2 mt-3 pt-2.5 border-t border-white/10">
+                                <button onclick="window.incrementGymSets('${item.id}')" class="ios-btn min-h-[34px] px-3 py-1 rounded-xl bg-ios-orange/15 text-ios-orange text-xs font-bold">+1 Set</button>
+                                <button onclick="window.deleteGymEntry('${item.id}')" class="ios-btn min-h-[34px] px-3 py-1 rounded-xl bg-ios-red/15 text-ios-red text-xs font-bold">Remove</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            window.incrementGymSets = function (id) {
+                const list = state.gymLogs[state.selectedDate] || [];
+                const target = list.find(entry => entry.id === id);
+                if (!target) return;
+                target.sets = (Number(target.sets) || 1) + 1;
+                saveJSON(STORAGE_KEYS.GYM_LOGS, state.gymLogs);
+                renderGymView();
+                showToast(`+1 set (${target.sets} total)`);
+            };
+
+            window.deleteGymEntry = function (id) {
+                const list = state.gymLogs[state.selectedDate] || [];
+                state.gymLogs[state.selectedDate] = list.filter(entry => entry.id !== id);
+                saveJSON(STORAGE_KEYS.GYM_LOGS, state.gymLogs);
+                renderGymView();
+                showToast('Exercise removed');
+            };
+
+            // ==================== TAB 2B: CALORIE BURN RENDER ====================
+            function renderBurnView() {
+                const items = state.burnLogs[state.selectedDate] || [];
+                const stats = getDailyStatsForISO(state.selectedDate);
+                const manualBurn = stats.manualBurnKcal;
+                const stepsBurn = stats.stepsBurnKcal;
+                const totalBurned = stats.totalBurnKcal;
+                const target = state.burnTarget;
+                const pct = Math.min(Math.round((totalBurned / Math.max(target, 1)) * 100), 100);
+                const left = Math.max(0, Math.round(target - totalBurned));
+
+                document.getElementById('burn-total-val').textContent = Math.round(totalBurned).toLocaleString();
+                document.getElementById('burn-target-display').textContent = target.toLocaleString();
+                document.getElementById('burn-manual-val').textContent = `${Math.round(manualBurn).toLocaleString()} kcal`;
+                document.getElementById('burn-steps-auto-val').textContent = `${formatExactKcal(stepsBurn)} kcal`;
+                document.getElementById('burn-combined-val').textContent = `${Math.round(totalBurned).toLocaleString()} kcal`;
+                document.getElementById('burn-progress-bar').style.width = `${pct}%`;
+                document.getElementById('burn-percent-text').textContent = `${pct}%`;
+
+                const statusEl = document.getElementById('burn-status-text');
+                if (totalBurned >= target) {
+                    statusEl.textContent = `Goal reached! (+${Math.round(totalBurned - target).toLocaleString()} kcal extra)`;
+                    statusEl.classList.add('text-ios-green', 'font-semibold');
+                } else {
+                    statusEl.textContent = `${left.toLocaleString()} kcal left to hit burn goal`;
+                    statusEl.classList.remove('text-ios-green', 'font-semibold');
+                }
+
+                const totalCount = items.length + (stats.totalSteps > 0 ? 1 : 0);
+                document.getElementById('burn-count-badge').textContent = `${totalCount} ${totalCount === 1 ? 'entry' : 'entries'}`;
+
+                const container = document.getElementById('burn-list-container');
+                let html = '';
+
+                // Auto-synced Steps Burn summary row
+                if (stats.totalSteps > 0) {
+                    html += `
+                        <div class="flex items-center justify-between px-4 py-3.5 bg-ios-green/10">
+                            <div class="min-w-0 flex-1 pr-3">
+                                <p class="text-[15px] font-semibold text-white truncate">👟 Auto Steps Burn (${stats.totalSteps.toLocaleString()} steps)</p>
+                                <p class="text-xs text-ios-green mt-0.5">Synced automatically from Steps tab</p>
+                            </div>
+                            <button type="button" onclick="window.openStepsSubTab()" class="ios-btn bg-ios-green/20 text-ios-green font-bold text-xs px-2.5 py-1.5 rounded-xl flex-shrink-0">
+                                ${formatExactKcal(stepsBurn)} kcal ↗
+                            </button>
+                        </div>
+                    `;
+                }
+
+                if (items.length === 0 && stats.totalSteps === 0) {
+                    container.innerHTML = `
+                        <div class="py-9 px-4 text-center">
+                            <p class="text-sm font-medium text-white/60">No burned calories logged for ${formatDateDisplay(state.selectedDate).toLowerCase()}.</p>
+                            <p class="text-xs text-white/40 mt-1">Log cardio above or track steps in the Steps tab.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                html += items.map(item => `
+                    <div class="flex items-center justify-between px-4 py-3.5 animate-item">
+                        <div class="min-w-0 flex-1 pr-3">
+                            <p class="text-[15px] font-semibold text-white truncate">${escapeHTML(item.activity)}</p>
+                            <p class="text-xs text-white/45 mt-0.5">${escapeHTML(item.time)}</p>
+                        </div>
+                        <div class="flex items-center gap-2.5 flex-shrink-0">
+                            <span class="bg-ios-orange/20 text-ios-orange font-bold text-xs px-2.5 py-1 rounded-xl">
+                                🔥 ${Number(item.calories).toLocaleString()} kcal
+                            </span>
+                            <button
+                                onclick="window.deleteBurnEntry('${item.id}')"
+                                aria-label="Delete ${escapeHTML(item.activity)}"
+                                class="ios-btn w-8 h-8 rounded-full bg-ios-red/15 text-ios-red flex items-center justify-center"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+                container.innerHTML = html;
+            }
+
+            window.openStepsSubTab = function () {
+                switchTab('gym');
+                switchGymSubTab('steps');
+            };
+
+            window.deleteBurnEntry = function (id) {
+                const list = state.burnLogs[state.selectedDate] || [];
+                state.burnLogs[state.selectedDate] = list.filter(entry => entry.id !== id);
+                saveJSON(STORAGE_KEYS.BURN_LOGS, state.burnLogs);
+                renderBurnView();
+                renderCaloriesView();
+                showToast('Burn entry removed');
+            };
+
+            // ==================== TAB 2C: STEPS RENDER & LIVE AUTO-CALCULATION ====================
+            function updateLiveStepPreview() {
+                const stepsVal = parseInt(document.getElementById('input-steps-count').value, 10) || 0;
+                const { weightKg, heightCm, mode } = state.stepProfile;
+                const res = calculateStepMetrics(stepsVal, weightKg, heightCm, mode);
+
+                document.getElementById('step-live-rate-badge').textContent = `${res.kcalPerStep.toFixed(4)} kcal/step`;
+                document.getElementById('live-step-kcal-output').textContent = `${formatExactKcal(res.kcal)} kcal`;
+                document.getElementById('live-step-distance-output').textContent = `${res.distanceKm.toFixed(2)} km`;
+                document.getElementById('live-step-time-output').textContent = `${res.activeMinutes.toFixed(1)} min active`;
+            }
+
+            function renderStepsView() {
+                const items = state.stepLogs[state.selectedDate] || [];
+                const totalSteps = items.reduce((sum, item) => sum + Number(item.steps || 0), 0);
+                const totalKcal = items.reduce((sum, item) => sum + Number(item.calories || 0), 0);
+                const totalKm = items.reduce((sum, item) => sum + Number(item.distanceKm || 0), 0);
+                const totalMin = items.reduce((sum, item) => sum + Number(item.activeMinutes || 0), 0);
+
+                const target = state.stepTarget;
+                const pct = Math.min(Math.round((totalSteps / Math.max(target, 1)) * 100), 100);
+                const left = Math.max(0, target - totalSteps);
+
+                document.getElementById('steps-total-val').textContent = totalSteps.toLocaleString();
+                document.getElementById('steps-target-display').textContent = target.toLocaleString();
+                document.getElementById('steps-progress-bar').style.width = `${pct}%`;
+                document.getElementById('steps-percent-text').textContent = `${pct}%`;
+
+                const statusEl = document.getElementById('steps-status-text');
+                if (totalSteps >= target) {
+                    statusEl.textContent = `Daily step goal achieved! (+${(totalSteps - target).toLocaleString()} extra)`;
+                    statusEl.classList.add('text-ios-green', 'font-semibold');
+                } else {
+                    statusEl.textContent = `${left.toLocaleString()} steps left to hit daily goal`;
+                    statusEl.classList.remove('text-ios-green', 'font-semibold');
+                }
+
+                document.getElementById('steps-today-kcal').textContent = `${formatExactKcal(totalKcal)} kcal`;
+                document.getElementById('steps-today-km').textContent = `${totalKm.toFixed(2)} km`;
+                document.getElementById('steps-today-min').textContent = `${Math.round(totalMin)} min`;
+
+                // Sync calibration inputs
+                document.getElementById('select-step-mode').value = state.stepProfile.mode || 'global';
+                document.getElementById('input-profile-weight').value = state.stepProfile.weightKg || 70;
+                document.getElementById('input-profile-height').value = state.stepProfile.heightCm || 170;
+                updateLiveStepPreview();
+
+                // Logged Step Sessions
+                document.getElementById('steps-count-badge').textContent = `${items.length} ${items.length === 1 ? 'session' : 'sessions'}`;
+                const container = document.getElementById('steps-list-container');
+
+                if (items.length === 0) {
+                    container.innerHTML = `
+                        <div class="py-9 px-4 text-center">
+                            <p class="text-sm font-medium text-white/60">No steps logged for ${formatDateDisplay(state.selectedDate).toLowerCase()}.</p>
+                            <p class="text-xs text-white/40 mt-1">Enter steps above to auto-calculate exact calories burned.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = items.map(item => `
+                    <div class="flex items-center justify-between px-4 py-3.5 animate-item">
+                        <div class="min-w-0 flex-1 pr-3">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <p class="text-[15px] font-bold text-white">${Number(item.steps).toLocaleString()} steps</p>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-white/75">${escapeHTML(item.paceLabel || 'Global Avg')}</span>
+                            </div>
+                            <p class="text-xs text-white/45 mt-0.5">${Number(item.distanceKm || 0).toFixed(2)} km · ${Math.round(item.activeMinutes || 0)} min · ${escapeHTML(item.time)}</p>
+                        </div>
+                        <div class="flex items-center gap-2.5 flex-shrink-0">
+                            <span class="bg-ios-green/20 text-ios-green font-bold text-xs px-2.5 py-1 rounded-xl">
+                                🔥 ${formatExactKcal(item.calories)} kcal
+                            </span>
+                            <button
+                                onclick="window.deleteStepEntry('${item.id}')"
+                                aria-label="Delete step entry"
+                                class="ios-btn w-8 h-8 rounded-full bg-ios-red/15 text-ios-red flex items-center justify-center"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            window.deleteStepEntry = function (id) {
+                const list = state.stepLogs[state.selectedDate] || [];
+                state.stepLogs[state.selectedDate] = list.filter(entry => entry.id !== id);
+                saveJSON(STORAGE_KEYS.STEP_LOGS, state.stepLogs);
+                renderStepsView();
+                renderBurnView();
+                renderCaloriesView();
+                showToast('Steps removed');
+            };
+
+            // ==================== MONTHLY CALENDAR MODAL ====================
+            function formatCompactKcal(kcal) {
+                if (!kcal || kcal <= 0) return '';
+                if (kcal >= 1000) return `${(kcal / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+                return `${Math.round(kcal)}`;
+            }
+
+            function openCalendarModal() {
+                const [y, m] = state.selectedDate.split('-').map(Number);
+                calendarViewYear = y;
+                calendarViewMonth = m - 1;
+                calendarPreviewDate = state.selectedDate;
+                renderCalendarModal();
+                const modal = document.getElementById('modal-calendar');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+
+            function closeCalendarModal() {
+                const modal = document.getElementById('modal-calendar');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            function renderCalendarPreview(isoStr) {
+                calendarPreviewDate = isoStr;
+                const stats = getDailyStatsForISO(isoStr);
+                const [y, m, d] = isoStr.split('-').map(Number);
+                const fullDateStr = new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+                const relLabel = formatDateDisplay(isoStr);
+
+                document.getElementById('cal-preview-date-title').textContent =
+                    (relLabel === 'Today' || relLabel === 'Yesterday' || relLabel === 'Tomorrow')
+                        ? `${relLabel} · ${fullDateStr}`
+                        : fullDateStr;
+
+                const diff = state.calorieTarget - stats.intakeKcal;
+                document.getElementById('cal-preview-date-sub').textContent = stats.intakeKcal > 0
+                    ? (diff >= 0 ? `${diff.toLocaleString()} kcal left of ${state.calorieTarget.toLocaleString()}` : `${Math.abs(diff).toLocaleString()} kcal over target`)
+                    : `Target: ${state.calorieTarget.toLocaleString()} kcal`;
+
+                document.getElementById('cal-preview-intake').textContent = `${stats.intakeKcal.toLocaleString()} kcal`;
+                document.getElementById('cal-preview-intake-sub').textContent = `${stats.foodCount} ${stats.foodCount === 1 ? 'meal' : 'meals'}`;
+
+                document.getElementById('cal-preview-gym').textContent = `${stats.gymCount} ex`;
+                document.getElementById('cal-preview-gym-sub').textContent = `${stats.gymSets} ${stats.gymSets === 1 ? 'set' : 'sets'}`;
+
+                document.getElementById('cal-preview-steps').textContent = stats.totalSteps.toLocaleString();
+                document.getElementById('cal-preview-steps-sub').textContent = `${formatExactKcal(stats.stepsBurnKcal)} kcal`;
+
+                document.getElementById('cal-preview-burn').textContent = `${Math.round(stats.totalBurnKcal).toLocaleString()} kcal`;
+                document.getElementById('cal-preview-burn-sub').textContent = `Gym + Steps`;
+
+                document.getElementById('btn-cal-open-day').textContent = `Open ${relLabel}`;
+            }
+
+            function renderCalendarModal() {
+                document.getElementById('cal-modal-month-year').textContent = new Date(calendarViewYear, calendarViewMonth, 1).toLocaleDateString(undefined, {
+                    month: 'long',
+                    year: 'numeric'
+                });
+
+                const firstDayOfWeek = new Date(calendarViewYear, calendarViewMonth, 1).getDay();
+                const daysInMonth = new Date(calendarViewYear, calendarViewMonth + 1, 0).getDate();
+                const todayISO = getTodayISO();
+                const grid = document.getElementById('calendar-grid');
+
+                let cellsHTML = '';
+                for (let i = 0; i < firstDayOfWeek; i++) {
+                    cellsHTML += `<div class="min-h-[54px]"></div>`;
+                }
+
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const isoStr = `${calendarViewYear}-${String(calendarViewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    const stats = getDailyStatsForISO(isoStr);
+                    const isSelected = isoStr === calendarPreviewDate;
+                    const isToday = isoStr === todayISO;
+                    const hasGymOrBurn = stats.gymCount > 0 || stats.manualBurnKcal > 0;
+                    const hasSteps = stats.totalSteps > 0;
+                    const compactIntake = formatCompactKcal(stats.intakeKcal);
+
+                    let intakeColor = 'text-ios-blue';
+                    if (stats.intakeKcal > state.calorieTarget) intakeColor = 'text-ios-red';
+                    else if (stats.intakeKcal >= state.calorieTarget * 0.85) intakeColor = 'text-ios-green';
+
+                    const cellBg = isSelected
+                        ? 'bg-ios-blue/25 ring-2 ring-ios-blue'
+                        : 'bg-white/[0.06] hover:bg-white/10';
+
+                    const dayBadge = isToday
+                        ? 'w-5 h-5 rounded-full bg-ios-blue text-white flex items-center justify-center text-[11px] font-bold'
+                        : 'text-xs font-bold text-white leading-5';
+
+                    cellsHTML += `
+                        <button type="button" data-cal-date="${isoStr}" class="cal-day-cell ios-btn min-h-[54px] rounded-xl p-1 flex flex-col items-center justify-between transition ${cellBg}">
+                            <span class="${dayBadge}">${day}</span>
+                            <div class="w-full flex flex-col items-center gap-0.5 min-h-[20px] justify-end">
+                                ${compactIntake ? `<span class="text-[9px] font-bold leading-none ${intakeColor}">${compactIntake}</span>` : ''}
+                                <div class="flex items-center gap-1">
+                                    ${hasGymOrBurn ? `<span class="w-1.5 h-1.5 rounded-full bg-ios-orange"></span>` : ''}
+                                    ${hasSteps ? `<span class="w-1.5 h-1.5 rounded-full bg-ios-green"></span>` : ''}
+                                </div>
+                            </div>
+                        </button>
+                    `;
+                }
+
+                grid.innerHTML = cellsHTML;
+                grid.querySelectorAll('.cal-day-cell').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const clicked = btn.dataset.calDate;
+                        if (calendarPreviewDate === clicked) {
+                            state.selectedDate = clicked;
+                            updateDateUI();
+                            closeCalendarModal();
+                        } else {
+                            calendarPreviewDate = clicked;
+                            renderCalendarModal();
+                        }
+                    });
+                });
+
+                renderCalendarPreview(calendarPreviewDate);
+            }
+
+            // ==================== EVENT LISTENERS ====================
+            function initEventListeners() {
+                // Bottom Tabs
+                document.getElementById('tab-calories').addEventListener('click', () => switchTab('calories'));
+                document.getElementById('tab-gym').addEventListener('click', () => switchTab('gym'));
+
+                // Gym 3-Segment Control
+                document.getElementById('seg-gym-weights').addEventListener('click', () => switchGymSubTab('weights'));
+                document.getElementById('seg-gym-burn').addEventListener('click', () => switchGymSubTab('burn'));
+                document.getElementById('seg-gym-steps').addEventListener('click', () => switchGymSubTab('steps'));
+
+                // Jump from Daily Calories Burned strip to Gym Burn
+                document.getElementById('btn-jump-gym-burn').addEventListener('click', () => {
+                    switchTab('gym');
+                    switchGymSubTab('burn');
+                });
+
+                // Header Date Controls
+                document.getElementById('btn-prev-day').addEventListener('click', () => {
+                    state.selectedDate = shiftDateISO(state.selectedDate, -1);
+                    updateDateUI();
+                });
+                document.getElementById('btn-next-day').addEventListener('click', () => {
+                    state.selectedDate = shiftDateISO(state.selectedDate, 1);
+                    updateDateUI();
+                });
+                document.getElementById('btn-open-calendar').addEventListener('click', openCalendarModal);
+
+                // Calendar Modal Controls
+                document.getElementById('btn-close-calendar').addEventListener('click', closeCalendarModal);
+                document.getElementById('modal-calendar').addEventListener('click', (e) => {
+                    if (e.target.id === 'modal-calendar') closeCalendarModal();
+                });
+                document.getElementById('btn-cal-prev-month').addEventListener('click', () => {
+                    calendarViewMonth--;
+                    if (calendarViewMonth < 0) { calendarViewMonth = 11; calendarViewYear--; }
+                    renderCalendarModal();
+                });
+                document.getElementById('btn-cal-next-month').addEventListener('click', () => {
+                    calendarViewMonth++;
+                    if (calendarViewMonth > 11) { calendarViewMonth = 0; calendarViewYear++; }
+                    renderCalendarModal();
+                });
+                document.getElementById('btn-cal-jump-today').addEventListener('click', () => {
+                    const today = getTodayISO();
+                    const [y, m] = today.split('-').map(Number);
+                    calendarViewYear = y;
+                    calendarViewMonth = m - 1;
+                    calendarPreviewDate = today;
+                    state.selectedDate = today;
+                    updateDateUI();
+                    renderCalendarModal();
+                });
+                document.getElementById('btn-cal-open-day').addEventListener('click', () => {
+                    state.selectedDate = calendarPreviewDate;
+                    updateDateUI();
+                    closeCalendarModal();
+                });
+
+                // Food Presets & Quick Increments
+                document.querySelectorAll('.preset-food-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.getElementById('input-food-name').value = btn.dataset.food;
+                        document.getElementById('input-food-calories').value = btn.dataset.kcal;
+                        showToast(`Selected ${btn.dataset.food}`);
+                    });
+                });
+                document.querySelectorAll('.quick-kcal-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const input = document.getElementById('input-food-calories');
+                        input.value = (parseInt(input.value, 10) || 0) + parseInt(btn.dataset.addKcal, 10);
+                    });
+                });
+
+                // Add Food Form
+                document.getElementById('form-add-food').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const nameInput = document.getElementById('input-food-name');
+                    const calInput = document.getElementById('input-food-calories');
+                    const name = nameInput.value.trim();
+                    const calories = parseInt(calInput.value, 10);
+
+                    if (!name) { showToast('Enter a food name'); nameInput.focus(); return; }
+                    if (isNaN(calories) || calories <= 0) { showToast('Enter valid calories'); calInput.focus(); return; }
+
+                    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    if (!state.foodLogs[state.selectedDate]) state.foodLogs[state.selectedDate] = [];
+                    state.foodLogs[state.selectedDate].unshift({ id: 'food_' + Date.now(), name, calories, time: nowTime });
+                    saveJSON(STORAGE_KEYS.FOOD_LOGS, state.foodLogs);
+
+                    nameInput.value = '';
+                    calInput.value = '';
+                    nameInput.blur();
+                    calInput.blur();
+                    renderCaloriesView();
+                    showToast(`Added ${name} (${calories} kcal)`);
+                });
+
+                // Gym Weight Steppers & Autocomplete
+                document.getElementById('btn-weight-minus').addEventListener('click', () => {
+                    const el = document.getElementById('input-exercise-weight');
+                    const next = Math.max(0, (parseFloat(el.value) || 0) - 2.5);
+                    el.value = Number.isInteger(next) ? next : next.toFixed(1);
+                });
+                document.getElementById('btn-weight-plus').addEventListener('click', () => {
+                    const el = document.getElementById('input-exercise-weight');
+                    const next = (parseFloat(el.value) || 0) + 2.5;
+                    el.value = Number.isInteger(next) ? next : next.toFixed(1);
+                });
+                document.getElementById('input-exercise-name').addEventListener('change', (e) => {
+                    const wEl = document.getElementById('input-exercise-weight');
+                    if (!wEl.value) {
+                        const stats = getExerciseHistoryStats(e.target.value, null, null);
+                        if (stats.lastWeight !== null) wEl.value = stats.lastWeight;
+                    }
+                });
+
+                // Add Exercise Form
+                document.getElementById('form-add-exercise').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const nameInput = document.getElementById('input-exercise-name');
+                    const weightInput = document.getElementById('input-exercise-weight');
+                    const setsInput = document.getElementById('input-exercise-sets');
+                    const repsInput = document.getElementById('input-exercise-reps');
+
+                    const name = nameInput.value.trim();
+                    const weight = parseFloat(weightInput.value);
+                    if (!name) { showToast('Enter an exercise name'); nameInput.focus(); return; }
+                    if (isNaN(weight) || weight < 0) { showToast('Enter weight in kg'); weightInput.focus(); return; }
+
+                    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    if (!state.gymLogs[state.selectedDate]) state.gymLogs[state.selectedDate] = [];
+                    state.gymLogs[state.selectedDate].unshift({
+                        id: 'gym_' + Date.now(),
+                        name,
+                        weight,
+                        sets: parseInt(setsInput.value, 10) || 1,
+                        reps: parseInt(repsInput.value, 10) || null,
+                        time: nowTime
+                    });
+                    saveJSON(STORAGE_KEYS.GYM_LOGS, state.gymLogs);
+
+                    nameInput.value = '';
+                    weightInput.value = '';
+                    setsInput.value = '';
+                    repsInput.value = '';
+                    nameInput.blur();
+                    weightInput.blur();
+                    renderGymView();
+                    showToast(`Logged ${name} (${weight} kg)`);
+                });
+
+                // Manual Burn Presets & Increments
+                document.querySelectorAll('.preset-burn-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.getElementById('input-burn-activity').value = btn.dataset.activity;
+                        document.getElementById('input-burn-calories').value = btn.dataset.burn;
+                        showToast(`Selected ${btn.dataset.activity}`);
+                    });
+                });
+                document.querySelectorAll('.quick-burn-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const el = document.getElementById('input-burn-calories');
+                        el.value = (parseInt(el.value, 10) || 0) + parseInt(btn.dataset.addBurn, 10);
+                    });
+                });
+
+                // Add Manual Burn Form
+                document.getElementById('form-add-burn').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const actInput = document.getElementById('input-burn-activity');
+                    const calInput = document.getElementById('input-burn-calories');
+                    const activity = actInput.value.trim();
+                    const calories = parseInt(calInput.value, 10);
+
+                    if (!activity) { showToast('Enter an activity'); actInput.focus(); return; }
+                    if (isNaN(calories) || calories <= 0) { showToast('Enter burned calories'); calInput.focus(); return; }
+
+                    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    if (!state.burnLogs[state.selectedDate]) state.burnLogs[state.selectedDate] = [];
+                    state.burnLogs[state.selectedDate].unshift({ id: 'burn_' + Date.now(), activity, calories, time: nowTime });
+                    saveJSON(STORAGE_KEYS.BURN_LOGS, state.burnLogs);
+
+                    actInput.value = '';
+                    calInput.value = '';
+                    actInput.blur();
+                    calInput.blur();
+                    renderBurnView();
+                    renderCaloriesView();
+                    showToast(`Logged ${calories} kcal burned`);
+                });
+
+                // ==================== STEPS TAB LIVE EVENTS ====================
+                const stepsInput = document.getElementById('input-steps-count');
+                stepsInput.addEventListener('input', updateLiveStepPreview);
+
+                document.querySelectorAll('.quick-steps-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const current = parseInt(stepsInput.value, 10) || 0;
+                        stepsInput.value = current + parseInt(btn.dataset.addSteps, 10);
+                        updateLiveStepPreview();
+                    });
+                });
+
+                function saveStepProfileAndRecalc() {
+                    const weightKg = Math.max(25, Math.min(250, parseFloat(document.getElementById('input-profile-weight').value) || 70));
+                    const heightCm = Math.max(100, Math.min(240, parseInt(document.getElementById('input-profile-height').value, 10) || 170));
+                    const mode = document.getElementById('select-step-mode').value || 'global';
+                    state.stepProfile = { weightKg, heightCm, mode };
+                    saveJSON(STORAGE_KEYS.STEP_PROFILE, state.stepProfile);
+                    updateLiveStepPreview();
+                }
+
+                document.getElementById('select-step-mode').addEventListener('change', saveStepProfileAndRecalc);
+                document.getElementById('input-profile-weight').addEventListener('input', saveStepProfileAndRecalc);
+                document.getElementById('input-profile-height').addEventListener('input', saveStepProfileAndRecalc);
+
+                document.getElementById('btn-reset-step-profile').addEventListener('click', () => {
+                    state.stepProfile = { weightKg: 70, heightCm: 170, mode: state.stepProfile.mode || 'global' };
+                    saveJSON(STORAGE_KEYS.STEP_PROFILE, state.stepProfile);
+                    document.getElementById('input-profile-weight').value = 70;
+                    document.getElementById('input-profile-height').value = 170;
+                    updateLiveStepPreview();
+                    showToast('Reset to Global Avg (70kg / 170cm)');
+                });
+
+                document.getElementById('form-add-steps').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const steps = parseInt(stepsInput.value, 10);
+                    if (isNaN(steps) || steps <= 0) {
+                        showToast('Enter at least 1 step');
+                        stepsInput.focus();
+                        return;
+                    }
+
+                    const { weightKg, heightCm, mode } = state.stepProfile;
+                    const res = calculateStepMetrics(steps, weightKg, heightCm, mode);
+                    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                    if (!state.stepLogs[state.selectedDate]) state.stepLogs[state.selectedDate] = [];
+                    state.stepLogs[state.selectedDate].unshift({
+                        id: 'step_' + Date.now(),
+                        steps: res.steps,
+                        calories: Number(res.kcal.toFixed(4)),
+                        distanceKm: Number(res.distanceKm.toFixed(3)),
+                        activeMinutes: Number(res.activeMinutes.toFixed(1)),
+                        paceLabel: (STEP_MODES[mode] || STEP_MODES.global).shortLabel,
+                        time: nowTime
+                    });
+                    saveJSON(STORAGE_KEYS.STEP_LOGS, state.stepLogs);
+
+                    stepsInput.value = '';
+                    stepsInput.blur();
+                    renderStepsView();
+                    renderBurnView();
+                    renderCaloriesView();
+                    showToast(`+${steps.toLocaleString()} steps (${formatExactKcal(res.kcal)} kcal)`);
+                });
+
+                // ==================== GOAL EDIT MODAL ====================
+                const modalTarget = document.getElementById('modal-target');
+                const inputModalTarget = document.getElementById('input-modal-target');
+                const modalTitle = document.getElementById('modal-target-title');
+                const modalDesc = document.getElementById('modal-target-desc');
+                const btnResetDefault = document.getElementById('btn-reset-default-target');
+
+                function openGoalModal(type) {
+                    editingGoalType = type;
+                    if (type === 'intake') {
+                        modalTitle.textContent = 'Daily Calorie Target';
+                        modalDesc.textContent = 'Set your daily intake goal in kcal';
+                        btnResetDefault.textContent = 'Reset to Default (2,000 kcal)';
+                        inputModalTarget.value = state.calorieTarget;
+                    } else if (type === 'burn') {
+                        modalTitle.textContent = 'Daily Calorie Burn Goal';
+                        modalDesc.textContent = 'Set your daily burn goal in kcal';
+                        btnResetDefault.textContent = 'Reset to Default (500 kcal)';
+                        inputModalTarget.value = state.burnTarget;
+                    } else {
+                        modalTitle.textContent = 'Daily Step Goal';
+                        modalDesc.textContent = 'Set your daily step target';
+                        btnResetDefault.textContent = 'Reset to Default (10,000 steps)';
+                        inputModalTarget.value = state.stepTarget;
+                    }
+                    modalTarget.classList.remove('hidden');
+                    modalTarget.classList.add('flex');
+                    setTimeout(() => inputModalTarget.focus(), 50);
+                }
+
+                document.getElementById('btn-edit-target').addEventListener('click', () => openGoalModal('intake'));
+                document.getElementById('btn-edit-burn-target').addEventListener('click', () => openGoalModal('burn'));
+                document.getElementById('btn-edit-step-target').addEventListener('click', () => openGoalModal('steps'));
+
+                btnResetDefault.addEventListener('click', () => {
+                    if (editingGoalType === 'intake') inputModalTarget.value = 2000;
+                    else if (editingGoalType === 'burn') inputModalTarget.value = 500;
+                    else inputModalTarget.value = 10000;
+                });
+
+                document.getElementById('btn-cancel-target').addEventListener('click', () => {
+                    modalTarget.classList.add('hidden');
+                    modalTarget.classList.remove('flex');
+                });
+
+                document.getElementById('btn-save-target').addEventListener('click', () => {
+                    const val = parseInt(inputModalTarget.value, 10);
+                    if (editingGoalType === 'intake') {
+                        if (!isNaN(val) && val >= 500 && val <= 15000) {
+                            state.calorieTarget = val;
+                            localStorage.setItem(STORAGE_KEYS.CALORIE_TARGET, String(val));
+                            renderCaloriesView();
+                            modalTarget.classList.add('hidden');
+                            modalTarget.classList.remove('flex');
+                            showToast(`Target set to ${val.toLocaleString()} kcal`);
+                        } else {
+                            showToast('Enter a goal between 500–15,000');
+                        }
+                    } else if (editingGoalType === 'burn') {
+                        if (!isNaN(val) && val >= 100 && val <= 5000) {
+                            state.burnTarget = val;
+                            localStorage.setItem(STORAGE_KEYS.BURN_TARGET, String(val));
+                            renderBurnView();
+                            modalTarget.classList.add('hidden');
+                            modalTarget.classList.remove('flex');
+                            showToast(`Burn goal set to ${val.toLocaleString()} kcal`);
+                        } else {
+                            showToast('Enter a burn goal between 100–5,000');
+                        }
+                    } else {
+                        if (!isNaN(val) && val >= 500 && val <= 100000) {
+                            state.stepTarget = val;
+                            localStorage.setItem(STORAGE_KEYS.STEP_TARGET, String(val));
+                            renderStepsView();
+                            modalTarget.classList.add('hidden');
+                            modalTarget.classList.remove('flex');
+                            showToast(`Step goal set to ${val.toLocaleString()}`);
+                        } else {
+                            showToast('Enter a goal between 500–100,000');
+                        }
+                    }
+                });
+
+                // ==================== SETTINGS & BACKGROUND MODAL ====================
+                const modalPwa = document.getElementById('modal-pwa-guide');
+                document.getElementById('btn-install-info').addEventListener('click', () => {
+                    modalPwa.classList.remove('hidden');
+                    modalPwa.classList.add('flex');
+                });
+                const closePwa = () => {
+                    modalPwa.classList.add('hidden');
+                    modalPwa.classList.remove('flex');
+                };
+                document.getElementById('btn-close-pwa').addEventListener('click', closePwa);
+                document.getElementById('btn-got-it-pwa').addEventListener('click', closePwa);
+                modalPwa.addEventListener('click', (e) => {
+                    if (e.target.id === 'modal-pwa-guide') closePwa();
+                });
+
+                document.getElementById('input-bg-dim').addEventListener('input', (e) => {
+                    const val = parseInt(e.target.value, 10);
+                    localStorage.setItem(STORAGE_KEYS.BG_DIM, String(val));
+                    applyBackgroundSettings();
+                });
+
+                document.getElementById('input-bg-upload').addEventListener('change', (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = function (ev) {
+                        try {
+                            localStorage.setItem(STORAGE_KEYS.BG_CUSTOM, ev.target.result);
+                            applyBackgroundSettings();
+                            showToast('Background updated');
+                        } catch (err) {
+                            showToast('Image too large for local storage');
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                });
+
+                document.getElementById('btn-bg-reset').addEventListener('click', () => {
+                    localStorage.removeItem(STORAGE_KEYS.BG_CUSTOM);
+                    localStorage.setItem(STORAGE_KEYS.BG_DIM, '62');
+                    applyBackgroundSettings();
+                    showToast('Reset to default gym background');
+                });
+            }
+
+            // Initialize App on Load
+            window.addEventListener('DOMContentLoaded', () => {
+                applyBackgroundSettings();
+                initEventListeners();
+                switchTab(state.activeTab);
+                switchGymSubTab(state.gymSubTab);
+                updateDateUI();
+            });
+        })();
+    </script>
+</body>
+</html>
